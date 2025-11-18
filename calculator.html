@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Scientific Calculator</title>
+<style>
+  :root{--bg:#0f1221;--panel:#1a1f2f;--btn:#2a3245;--accent:#ff9f1c;--text:#e6eef8}
+  body{background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Roboto,Arial;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+  .calc{width:360px;background:var(--panel);border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  #display{width:100%;height:64px;background:#09101a;border:none;border-radius:8px;padding:10px 12px;color:var(--text);font-size:22px;text-align:right;box-sizing:border-box}
+  #subdisplay{font-size:12px;color:#9fb0d2;text-align:right;margin-top:6px;min-height:16px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  button{flex:1;padding:14px;border-radius:8px;border:none;background:var(--btn);color:var(--text);font-size:16px;cursor:pointer;user-select:none}
+  .wide{flex:2}
+  .accent{background:var(--accent);color:#0b0b0b;font-weight:700}
+  .muted{background:#1b2533;color:#9fb0d2}
+  .small{font-size:13px;padding:10px}
+  .mode{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#9fb0d2;font-size:13px}
+  .footer{font-size:11px;color:#8b99b6;margin-top:10px;text-align:center}
+  @media (max-width:420px){ .calc{width:96vw} button{padding:12px;font-size:15px} #display{height:56px;font-size:20px}}
+</style>
+</head>
+<body>
+
+<div class="calc" role="application" aria-label="Scientific calculator">
+  <input id="display" type="text" aria-label="Calculator display" disabled value="">
+  <div id="subdisplay"></div>
+
+  <div class="mode">
+    <div>
+      <button id="degRadBtn" class="small muted" onclick="toggleAngle()">DEG</button>
+      <button class="small muted" onclick="insert('(')">(</button>
+      <button class="small muted" onclick="insert(')')">)</button>
+    </div>
+    <div>
+      <button class="small muted" onclick="backspace()">⌫</button>
+      <button class="small muted" onclick="clearAll()">C</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="small" onclick="memoryClear()">MC</button>
+    <button class="small" onclick="memoryRecall()">MR</button>
+    <button class="small" onclick="memoryAdd()">M+</button>
+    <button class="small" onclick="memorySub()">M-</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('sin(')">sin</button>
+    <button onclick="insert('cos(')">cos</button>
+    <button onclick="insert('tan(')">tan</button>
+    <button onclick="insert('^')" class="muted">x^y</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('asin(')">asin</button>
+    <button onclick="insert('acos(')">acos</button>
+    <button onclick="insert('atan(')">atan</button>
+    <button onclick="insert('sqrt(')" class="muted">√</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('ln(')">ln</button>
+    <button onclick="insert('log(')">log10</button>
+    <button onclick="insert('e')">e</button>
+    <button onclick="insert('%')" class="muted">%</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('7')">7</button>
+    <button onclick="insert('8')">8</button>
+    <button onclick="insert('9')">9</button>
+    <button onclick="insert('/')" class="accent">÷</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('4')">4</button>
+    <button onclick="insert('5')">5</button>
+    <button onclick="insert('6')">6</button>
+    <button onclick="insert('*')" class="accent">×</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('1')">1</button>
+    <button onclick="insert('2')">2</button>
+    <button onclick="insert('3')">3</button>
+    <button onclick="insert('-')" class="accent">−</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('0')">0</button>
+    <button onclick="insert('.')">.</button>
+    <button onclick="insert('!')">x!</button>
+    <button onclick="insert('+')" class="accent">+</button>
+  </div>
+
+  <div class="row">
+    <button onclick="insert('pi')">π</button>
+    <button onclick="insert('exp(')">eˣ</button>
+    <button onclick="insert('10^(')">10ˣ</button>
+    <button onclick="compute()" class="wide accent">=</button>
+  </div>
+
+  <div class="footer">Degrees/Radians toggle, factorial, percent, parentheses supported</div>
+</div>
+
+<script>
+  const display = document.getElementById('display');
+  const subdisplay = document.getElementById('subdisplay');
+  const degRadBtn = document.getElementById('degRadBtn');
+
+  let memory = 0;
+  let angleIsDeg = true; // default DEG
+
+  function updateSub(text='') { subdisplay.textContent = text; }
+
+  function insert(text) {
+    // place text at end - keeps it simple
+    display.value = (display.value || '') + text;
+    updateSub('');
+  }
+
+  function clearAll() {
+    display.value = '';
+    updateSub('');
+  }
+
+  function backspace() {
+    display.value = (display.value || '').slice(0, -1);
+  }
+
+  function toggleAngle() {
+    angleIsDeg = !angleIsDeg;
+    degRadBtn.textContent = angleIsDeg ? 'DEG' : 'RAD';
+  }
+
+  // memory functions
+  function memoryClear(){ memory = 0; updateSub('MC'); setTimeout(()=>updateSub(''),800) }
+  function memoryRecall(){ insert(formatNumber(memory)); updateSub('MR → ' + memory); setTimeout(()=>updateSub(''),800) }
+  function memoryAdd(){ try{ memory += compute(true); updateSub('M+'); setTimeout(()=>updateSub(''),800) }catch(e){ updateSub('Error') } }
+  function memorySub(){ try{ memory -= compute(true); updateSub('M-'); setTimeout(()=>updateSub(''),800) }catch(e){ updateSub('Error') } }
+
+  function formatNumber(v){
+    if (typeof v === 'number' && !isFinite(v)) return String(v);
+    if (Math.abs(v) > 1e12 || Math.abs(v) < 1e-6 && v !== 0) return v.toExponential(10);
+    return (Math.round((v + Number.EPSILON) * 1e12) / 1e12).toString();
+  }
+
+  // factorial (integer support)
+  function factorial(n){
+    if (n < 0) throw 'Factorial of negative';
+    if (n > 170) throw 'Overflow'; // beyond factorial safe in JS
+    if (Math.floor(n) !== n) { // Gamma approximation for non-integer
+      // Lanczos or gamma could be used; keep simple -> disallow for now
+      throw 'Factorial only for integers';
+    }
+    let res = 1;
+    for(let i=2;i<=n;i++) res *= i;
+    return res;
+  }
+
+  // Evaluate expression safely by transforming to a JS expression using Math.* and our helpers
+  function safeEvaluate(expr) {
+    // normalize
+    expr = expr.replace(/π/g, 'pi').replace(/×/g, '*').replace(/÷/g, '/');
+
+    // handle percent: convert "x%" => "(x/100)"
+    expr = expr.replace(/(\d+(\.\d+)?|\))%/g, '($1/100)');
+
+    // replace constants
+    expr = expr.replace(/\bpi\b/g, `(${Math.PI})`);
+    expr = expr.replace(/\be\b/g, `(${Math.E})`);
+
+    // handle power operator ^ -> Math.pow
+    // careful: allow nested parentheses and numbers/expressions. We'll convert a^b to Math.pow(a,b)
+    // simple loop to convert all ^ from left-to-right using regex for operand on left and right
+    while (/\^/.test(expr)) {
+      expr = expr.replace(/([^\s()]+|\([^\)]*\))\s*\^\s*([^\s()]+|\([^\)]*\))/g, function(_, a, b){
+        return `Math.pow(${a},${b})`;
+      });
+      // break possible endless loop safety:
+      if (!/\^/.test(expr)) break;
+      // if still present and didn't match (complex), do one-char fallback
+      break;
+    }
+
+    // handle factorial "n!" by replacing occurrences with factorial(n)
+    expr = expr.replace(/([0-9.]+|\([^\)]+\))!/g, function(_, g1){
+      return `__fact__(${g1})`;
+    });
+
+    // handle trig functions: sin( ... ), cos( ... ), tan( ... ) etc.
+    // We will replace sin(x) with __trig__('sin', x) so we can convert degrees -> radians if needed
+    expr = expr.replace(/\b(sin|cos|tan|asin|acos|atan)\s*\(/g, function(m, name){
+      return `__trig__('${name}',`;
+    });
+
+    // replace ln(x) with Math.log(x) (natural log), log(x) -> Math.log10
+    expr = expr.replace(/\bln\s*\(/g, 'Math.log(');
+    expr = expr.replace(/\blog\s*\(/g, 'Math.log10(');
+
+    // exp(x) -> Math.exp(x) ; 10^(x) already handled if user pressed 10^(  via button mapping to 10^(
+    expr = expr.replace(/\bexp\s*\(/g, 'Math.exp(');
+
+    // allow Math functions: sqrt, abs, floor, ceil, round, max, min
+    // We'll let these pass directly (user can type sqrt(...) or use button)
+    // Now prepare a safe Function body with our helper functions available
+    const wrappedExpr = expr;
+
+    try {
+      // Use Function but only expose deterministic helpers in scope via .call
+      const fn = new Function('__fact__','__trig__','Math','return ' + wrappedExpr + ';');
+      const result = fn(
+        factorialWrapper,
+        trigWrapper,
+        Math
+      );
+      if (typeof result === 'number' && !isFinite(result)) throw 'Math overflow';
+      return result;
+    } catch (err) {
+      throw err;
+    }
+  }
+
+  function factorialWrapper(x) {
+    // if x is expression like (..), it will be a number by the time it reaches wrapper
+    if (typeof x !== 'number') x = Number(x);
+    return factorial(x);
+  }
+
+  function trigWrapper(name, x) {
+    // x may be a number. If DEG mode and name in sin/cos/tan/asin... convert
+    if (typeof x !== 'number') x = Number(x);
+    // for inverse trig (asin, acos, atan) input is numeric in radians - we handle conversion on output for DEG mode later
+    if (name === 'sin' || name === 'cos' || name === 'tan') {
+      const val = angleIsDeg ? Math[name](x * Math.PI / 180) : Math[name](x);
+      return val;
+    } else if (name === 'asin' || name === 'acos' || name === 'atan') {
+      const val = Math[name](x);
+      return angleIsDeg ? (val * 180 / Math.PI) : val;
+    }
+    throw 'Unknown trig';
+  }
+
+  // main compute triggered by "="; if internalOnly true, return number without updating display
+  function compute(internalOnly=false) {
+    const expr = display.value || '';
+    if (!expr) return 0;
+    try {
+      const res = safeEvaluate(expr);
+      if (!internalOnly) display.value = formatNumber(res);
+      updateSub(expr + ' =');
+      return res;
+    } catch (err) {
+      if (!internalOnly) display.value = 'Error';
+      updateSub(String(err));
+      throw err;
+    }
+  }
+
+  // keyboard support
+  window.addEventListener('keydown', (e)=>{
+    const allowed = '0123456789+-*/().^%';
+    if (allowed.includes(e.key)) insert(e.key);
+    if (e.key === 'Enter') { e.preventDefault(); try{ compute(); } catch{} }
+    if (e.key === 'Backspace') backspace();
+    if (e.key === 'Delete') clearAll();
+  });
+
+  // small helper: clicking pi button inserts value as decimal (not Math.PI word) to avoid parse problems
+  // but we inserted pi -> replaced with Math.PI in safeEvaluate; to keep consistent, change insert behavior:
+  document.querySelectorAll('button').forEach(b=>{
+    if (b.textContent.trim() === 'π') {
+      b.onclick = ()=> insert('pi');
+    }
+  });
+
+  // expose compute on global for memory functions
+  window.compute = compute;
+</script>
+</body>
+      </html>
